@@ -1,0 +1,1 @@
+export { NOTES_ROUTE, buildNotesRouter } from './notes.routes';

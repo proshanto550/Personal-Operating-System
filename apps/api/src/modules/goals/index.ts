@@ -1,0 +1,1 @@
+export { GOALS_ROUTE, buildGoalsRouter } from './goals.routes';

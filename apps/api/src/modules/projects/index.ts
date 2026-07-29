@@ -1,0 +1,1 @@
+export { PROJECTS_ROUTE, buildProjectsRouter } from './projects.routes';

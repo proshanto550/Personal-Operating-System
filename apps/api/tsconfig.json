@@ -1,0 +1,26 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@config/*": ["src/config/*"],
+      "@modules/*": ["src/modules/*"],
+      "@shared/*": ["src/shared/*"],
+      "@middlewares/*": ["src/shared/middlewares/*"],
+      "@errors/*": ["src/shared/errors/*"],
+      "@db/*": ["src/shared/db/*"],
+      "@queue/*": ["src/shared/queue/*"],
+      "@ai/*": ["src/shared/ai/*"],
+      "@utils/*": ["src/utils/*"],
+      "@validators/*": ["src/shared/validators/*"],
+      "@types/*": ["src/types/*"],
+      "@personal-os/shared": ["../../packages/shared/src"],
+      "@personal-os/shared/*": ["../../packages/shared/src/*"]
+    },
+    "types": ["node", "vitest/globals"]
+  },
+  "include": ["src/**/*.ts", "prisma/seed.ts", "tests/**/*.ts"],
+  "exclude": ["node_modules", "dist", "coverage"]
+}

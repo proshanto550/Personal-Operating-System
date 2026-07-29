@@ -1,0 +1,1 @@
+export { STUDY_ROUTE, buildStudyRouter } from './study.routes';

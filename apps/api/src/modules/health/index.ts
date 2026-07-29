@@ -1,0 +1,1 @@
+export { HEALTH_ROUTE, buildHealthRouter } from './health.routes';

@@ -1,0 +1,1 @@
+export { INSIGHTS_ROUTE, buildInsightsRouter } from './insights.routes';

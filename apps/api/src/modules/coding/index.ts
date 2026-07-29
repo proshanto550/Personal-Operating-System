@@ -1,0 +1,1 @@
+export { CODING_ROUTE, buildCodingRouter } from './coding.routes';
