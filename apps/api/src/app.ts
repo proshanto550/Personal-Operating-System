@@ -3,7 +3,7 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import helmet from 'helmet';
 import pinoHttp from 'pino-http';
-import { API_PREFIX, API_VERSION } from '@/config/constants';
+import { API_PREFIX } from '@/config/constants';
 import { errorHandler, notFoundHandler } from '@/shared/middleware';
 import { requestIdMiddleware } from '@/shared/middleware/request-id';
 import { logger } from '@/shared/logger';
@@ -12,9 +12,11 @@ import {
   buildCodingRouter,
   buildFinanceRouter,
   buildGoalsRouter,
+  buildTasksRouter,
   buildHabitsRouter,
   buildHealthRouter,
   buildInsightsRouter,
+  buildIntegrationsRouter,
   buildNotesRouter,
   buildProjectsRouter,
   buildStudyRouter,
@@ -53,12 +55,14 @@ export const buildApp = (): express.Express => {
   // API v1 — versioned, /api/v1/*
   const apiV1 = express.Router();
   apiV1.use('/auth', buildAuthRouter()); // /auth/* (public + protected) — M0 implemented
+  apiV1.use('/integrations', buildIntegrationsRouter());
 
   // Stubbed modules — only mounted when their build*Router() does not throw.
   // Each module is a separate M1+ milestone; failing silently here lets the
   // server boot and serve auth + health while those modules are still TODO.
   const optionalModules: ReadonlyArray<readonly [string, () => express.Router]> = [
     ['/goals',    buildGoalsRouter],
+    ['/tasks',    buildTasksRouter],
     ['/habits',   buildHabitsRouter],
     ['/study',    buildStudyRouter],
     ['/coding',   buildCodingRouter],
@@ -75,7 +79,7 @@ export const buildApp = (): express.Express => {
       logger.warn({ path, err }, 'Optional module not mounted (still TODO)');
     }
   }
-  app.use(`${API_PREFIX}/${API_VERSION}`, apiV1);
+  app.use(API_PREFIX, apiV1);
 
   // 404 + error handlers — last
   app.use(notFoundHandler);

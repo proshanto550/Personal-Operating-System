@@ -129,7 +129,7 @@ export function SignupPage() {
               onChange={form.onChange('password')}
               onBlur={form.onBlur('password')}
               error={form.showError('password')}
-              hint="At least 8 characters. Mix letters, numbers, and symbols for the best security."
+              hint="At least 8 characters. Mix uppercase, lowercase, a number, and a symbol."
               leftAddon={<LockIcon />}
             />
             <div className="mt-2.5">

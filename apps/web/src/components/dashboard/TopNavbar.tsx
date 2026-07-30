@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { cna } from '@/lib/cna';
 import { useDashboard } from './DashboardContext';
@@ -22,7 +22,6 @@ const BREADCRUMB_LABELS: Record<string, string> = {
   '/dashboard/help': 'Help & Support',
   '/dashboard/profile': 'Profile',
   '/dashboard/billing': 'Billing',
-  '/dashboard/keyboard': 'Keyboard shortcuts',
 };
 
 export function TopNavbar() {
@@ -110,8 +109,8 @@ export function TopNavbar() {
 
       <div className="flex-1" />
 
-      {/* Global search */}
-      <SearchBox />
+      {/* Global search (keyboard shortcut removed per request) */}
+      <SearchButton />
 
       {/* Quick add */}
       <button
@@ -130,128 +129,20 @@ export function TopNavbar() {
   );
 }
 
-function SearchBox() {
-  const [open, setOpen] = useState(false);
-  const wrapRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setOpen(true);
-      }
-      if (e.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
+function SearchButton() {
+  // The global ⌘K shortcut was removed per product decision. This is a
+  // decorative trigger kept for layout parity (icon + label, no keydown,
+  // no palette). Replace with a real search input once the search
+  // feature ships.
   return (
-    <>
-      <div ref={wrapRef} className="relative">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="inline-flex h-10 items-center gap-2 rounded-lg border border-border/60 bg-white/60 px-3 text-sm text-slate-500 transition-colors hover:bg-white hover:text-slate-900 focus-ring dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-white"
-        >
-          <SearchIcon />
-          <span className="hidden lg:inline">Search…</span>
-          <kbd className="hidden rounded border border-border bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 lg:inline">
-            ⌘K
-          </kbd>
-        </button>
-      </div>
-
-      {open && (
-        <SearchPalette
-          onClose={() => {
-            setOpen(false);
-            wrapRef.current?.querySelector('input')?.focus();
-          }}
-        />
-      )}
-    </>
-  );
-}
-
-function SearchPalette({ onClose }: { onClose: () => void }) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => inputRef.current?.focus(), []);
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/50 p-4 backdrop-blur-sm sm:items-start"
-      onClick={onClose}
+    <button
+      type="button"
+      aria-label="Search"
+      className="inline-flex h-10 items-center gap-2 rounded-lg border border-border/60 bg-white/60 px-3 text-sm text-slate-500 transition-colors hover:bg-white hover:text-slate-900 focus-ring dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-white"
     >
-      <div
-        className="mt-20 w-full max-w-xl overflow-hidden rounded-xl border border-border/60 bg-white/95 shadow-2xl backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/95"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center gap-2 border-b border-border/60 px-3 py-3 dark:border-slate-800">
-          <SearchIcon />
-          <input
-            ref={inputRef}
-            type="search"
-            placeholder="Search anything — habits, tasks, notes…"
-            className="flex-1 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white"
-          />
-          <kbd className="rounded border border-border bg-white px-1.5 py-0.5 text-[10px] text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
-            ESC
-          </kbd>
-        </div>
-        <div className="grid gap-4 p-4 sm:grid-cols-2">
-          <SuggestionGroup
-            title="Jump to"
-            items={[
-              { label: 'Today\u2019s plan', to: '/dashboard/today' },
-              { label: 'Inbox', to: '/dashboard/inbox' },
-              { label: 'Tasks', to: '/dashboard/tasks' },
-            ]}
-            onSelect={onClose}
-          />
-          <SuggestionGroup
-            title="Quick actions"
-            items={[
-              { label: '+ New task', to: '/dashboard/tasks' },
-              { label: '+ Log habit', to: '/dashboard/habits' },
-              { label: '+ New note', to: '/dashboard/notes' },
-            ]}
-            onSelect={onClose}
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function SuggestionGroup({
-  title,
-  items,
-  onSelect,
-}: {
-  title: string;
-  items: { label: string; to: string }[];
-  onSelect: () => void;
-}) {
-  return (
-    <section>
-      <h3 className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-        {title}
-      </h3>
-      <ul className="space-y-0.5">
-        {items.map((item) => (
-          <li key={item.label}>
-            <Link
-              to={item.to}
-              onClick={onSelect}
-              className="flex items-center rounded-md px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-            >
-              {item.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
+      <SearchIcon />
+      <span className="hidden lg:inline">Search</span>
+    </button>
   );
 }
 

@@ -1,23 +1,23 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { cna } from '@/lib/cna';
-import { useTheme } from '@/hooks/useTheme';
-import { ThemeToggle } from './ThemeToggle';
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { cna } from "@/lib/cna";
+import { useTheme } from "@/hooks/useTheme";
+import { ThemeToggle } from "./ThemeToggle";
 
 type NavItem = { to: string; label: string };
 
 const centerNav: ReadonlyArray<NavItem> = [
-  { to: '/#home', label: 'Home' },
-  { to: '/#features', label: 'Features' },
-  { to: '/#pricing', label: 'Pricing' },
-  { to: '/#about', label: 'About' },
-  { to: '/#contact', label: 'Contact' },
+  { to: "/#home", label: "Home" },
+  { to: "/#features", label: "Features" },
+  { to: "/#pricing", label: "Pricing" },
+  { to: "/#about", label: "About" },
+  { to: "/#contact", label: "Contact" },
 ];
 
 const ctaPrimary =
-  'inline-flex h-9 items-center justify-center rounded-md bg-brand-600 px-4 text-sm font-semibold text-white shadow-sm transition-all hover:bg-brand-700 hover:shadow-md focus-ring active:scale-[0.98] dark:bg-brand-500 dark:hover:bg-brand-400';
+  "inline-flex h-9 items-center justify-center rounded-md bg-brand-600 px-4 text-sm font-semibold text-white shadow-sm transition-all hover:bg-brand-700 hover:shadow-md focus-ring active:scale-[0.98] dark:bg-brand-500 dark:hover:bg-brand-400";
 const ctaGhost =
-  'inline-flex h-9 items-center justify-center rounded-md px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-ring dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white';
+  "inline-flex h-9 items-center justify-center rounded-md px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-ring dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white";
 
 /**
  * Navbar — sticky, scroll-aware top bar.
@@ -33,25 +33,25 @@ export function Navbar() {
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   // Close mobile menu on route change
   useEffect(() => {
     if (!mobileOpen) return;
     const close = () => setMobileOpen(false);
-    window.addEventListener('hashchange', close);
-    return () => window.removeEventListener('hashchange', close);
+    window.addEventListener("hashchange", close);
+    return () => window.removeEventListener("hashchange", close);
   }, [mobileOpen]);
 
   return (
     <header
       className={cna(
-        'sticky top-0 z-50 w-full border-b transition-all duration-300',
+        "sticky top-0 z-50 w-full border-b transition-all duration-300",
         scrolled
-          ? 'border-border bg-white/80 shadow-sm backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/80'
-          : 'border-transparent bg-white/0 dark:bg-slate-950/0',
+          ? "border-border bg-white/80 shadow-sm backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/80"
+          : "border-transparent bg-white/0 dark:bg-slate-950/0",
       )}
     >
       <div className="container-prose flex h-16 items-center justify-between">
@@ -70,10 +70,7 @@ export function Navbar() {
         </Link>
 
         {/* Center — primary nav */}
-        <nav
-          aria-label="Primary"
-          className="hidden items-center gap-1 md:flex"
-        >
+        <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
           {centerNav.map((item) => (
             <a
               key={item.to}
@@ -90,10 +87,13 @@ export function Navbar() {
           <div className="hidden md:block">
             <ThemeToggle theme={theme} onToggle={toggle} />
           </div>
-          <Link to="/login" className={cna(ctaGhost, 'hidden sm:inline-flex')}>
+          <Link to="/login" className={cna(ctaGhost, "hidden sm:inline-flex")}>
             Login
           </Link>
-          <Link to="/signup" className={cna(ctaPrimary, 'hidden sm:inline-flex')}>
+          <Link
+            to="/signup"
+            className={cna(ctaPrimary, "hidden sm:inline-flex")}
+          >
             Sign Up
           </Link>
           <button
@@ -133,10 +133,10 @@ export function Navbar() {
       {/* Mobile menu */}
       <div
         className={cna(
-          'md:hidden overflow-hidden border-t border-border transition-all duration-300 ease-out-expo',
+          "md:hidden overflow-hidden border-t border-border transition-all duration-300 ease-out-expo",
           mobileOpen
-            ? 'max-h-96 opacity-100 dark:border-slate-800'
-            : 'max-h-0 opacity-0',
+            ? "max-h-96 opacity-100 dark:border-slate-800"
+            : "max-h-0 opacity-0",
         )}
       >
         <nav
@@ -157,14 +157,14 @@ export function Navbar() {
             <Link
               to="/login"
               onClick={() => setMobileOpen(false)}
-              className={cna(ctaGhost, 'flex-1')}
+              className={cna(ctaGhost, "flex-1")}
             >
               Login
             </Link>
             <Link
               to="/signup"
               onClick={() => setMobileOpen(false)}
-              className={cna(ctaPrimary, 'flex-1')}
+              className={cna(ctaPrimary, "flex-1")}
             >
               Sign Up
             </Link>

@@ -37,6 +37,65 @@ enum UserStatus {
   DELETED
 }
 
+enum GoalStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+  ARCHIVED
+}
+
+enum GoalCadence {
+  ONE_OFF
+  DAILY
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum MilestoneStatus {
+  PENDING
+  IN_PROGRESS
+  DONE
+  SKIPPED
+}
+
+enum KeyResultUnit {
+  PERCENT
+  NUMBER
+  CURRENCY
+  BOOLEAN
+}
+
+enum ActivityOutcome {
+  SUCCESS
+  FAILURE
+  DENIED
+}
+
+enum TaskStatus {
+  BACKLOG
+  TODO
+  IN_PROGRESS
+  IN_REVIEW
+  DONE
+  CANCELLED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
 // ---------------------------------------------------------------------
 // 5.1.1 users
 // ---------------------------------------------------------------------
@@ -69,6 +128,17 @@ model User {
   refreshTokens      RefreshToken[]
   emailVerifications EmailVerification[]
   passwordResets     PasswordReset[]
+
+  goals              Goal[]
+  tasks              Task[]
+  habits             Habit[]
+  activityLogs       ActivityLog[] @relation("ActivitySubject")
+  activityAsActor    ActivityLog[] @relation("ActivityActor")
+
+  financeAccounts      FinanceAccount[]
+  financeCategories    FinanceCategory[]
+  financeTransactions  FinanceTransaction[]
+  financeBudgets       FinanceBudget[]
 
   @@index([createdAt(sort: Desc)], map: "idx_users_created_at")
   @@index([status], map: "idx_users_status")
@@ -143,4 +213,341 @@ model PasswordReset {
 
   @@index([userId], map: "idx_password_resets_user_id")
   @@map("password_resets")
+}
+
+// ---------------------------------------------------------------------
+// 5.1.5 goals
+// ---------------------------------------------------------------------
+
+model Goal {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String     @map("user_id") @db.Uuid
+  title     String
+  description String?  @db.Text
+
+  status   GoalStatus  @default(DRAFT)
+  cadence  GoalCadence @default(ONE_OFF)
+  priority Priority    @default(MEDIUM)
+
+  startDate DateTime? @map("start_date") @db.Timestamptz(6)
+  dueDate   DateTime? @map("due_date") @db.Timestamptz(6)
+
+  // Cached rollup of mean KR completion %. 0..100.
+  progressPercent Decimal @default(0) @map("progress_percent") @db.Decimal(5, 2)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(6)
+
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  milestones    GoalMilestone[]
+  keyResults    GoalKeyResult[]
+  progressLogs  GoalProgressLog[]
+
+  @@index([userId, status], map: "idx_goals_user_status")
+  @@index([userId, dueDate], map: "idx_goals_user_due")
+  @@index([userId, createdAt(sort: Desc)], map: "idx_goals_user_created")
+  @@map("goals")
+}
+
+// ---------------------------------------------------------------------
+// 5.1.6 goal_milestones
+// ---------------------------------------------------------------------
+
+model GoalMilestone {
+  id        String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  goalId    String          @map("goal_id") @db.Uuid
+  title     String
+  status    MilestoneStatus @default(PENDING)
+  dueDate   DateTime?       @map("due_date") @db.Timestamptz(6)
+  orderIndex Int            @default(0) @map("order_index")
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime        @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([goalId, orderIndex], map: "idx_milestones_goal_order")
+  @@map("goal_milestones")
+}
+
+// ---------------------------------------------------------------------
+// 5.1.7 goal_key_results
+// ---------------------------------------------------------------------
+
+model GoalKeyResult {
+  id          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  goalId      String         @map("goal_id") @db.Uuid
+  title       String
+  unit        KeyResultUnit  @default(NUMBER)
+  startValue  Decimal        @default(0) @map("start_value") @db.Decimal(20, 4)
+  targetValue Decimal        @map("target_value") @db.Decimal(20, 4)
+  currentValue Decimal       @default(0) @map("current_value") @db.Decimal(20, 4)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime       @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([goalId], map: "idx_key_results_goal")
+  @@map("goal_key_results")
+}
+
+// ---------------------------------------------------------------------
+// 5.1.8 goal_progress_logs
+// ---------------------------------------------------------------------
+
+model GoalProgressLog {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  goalId      String   @map("goal_id") @db.Uuid
+  percent     Decimal  @db.Decimal(5, 2)
+  recordedAt  DateTime @default(now()) @map("recorded_at") @db.Timestamptz(6)
+
+  goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([goalId, recordedAt(sort: Desc)], map: "idx_progress_logs_goal_time")
+  @@map("goal_progress_logs")
+}
+
+// ---------------------------------------------------------------------
+// 5.1.9 activity_logs (non-partitioned M0; partition strategy in DATABASE.md)
+// ---------------------------------------------------------------------
+
+model ActivityLog {
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String?         @map("user_id") @db.Uuid
+  actorUserId String          @map("actor_user_id") @db.Uuid
+  action      String
+  entityType  String          @default("auth") @map("entity_type")
+  entityId    String?         @map("entity_id") @db.Uuid
+  outcome     ActivityOutcome @default(SUCCESS)
+  ip          String?         @db.Inet
+  userAgent   String?         @map("user_agent")
+  requestId   String?         @map("request_id") @db.Uuid
+  metadata    Json            @default("{}")
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user      User? @relation("ActivitySubject", fields: [userId], references: [id], onDelete: Cascade)
+  actorUser User  @relation("ActivityActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt(sort: Desc)], map: "idx_activity_logs_user_created")
+  @@index([action, createdAt(sort: Desc)], map: "idx_activity_logs_action")
+  @@map("activity_logs")
+}
+
+// ---------------------------------------------------------------------
+// 5.1.10 tasks & subtasks
+// ---------------------------------------------------------------------
+
+model Task {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String       @map("user_id") @db.Uuid
+  title       String
+  description String?      @db.Text
+  status      TaskStatus   @default(TODO)
+  priority    TaskPriority @default(MEDIUM)
+
+  dueDate    DateTime? @map("due_date") @db.Timestamptz(6)
+  reminderAt DateTime? @map("reminder_at") @db.Timestamptz(6)
+  orderIndex Int       @default(0) @map("order_index")
+  labels     String[]  @default([])
+
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(6)
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subtasks TaskSubtask[]
+
+  @@index([userId, status], map: "idx_tasks_user_status")
+  @@index([userId, dueDate], map: "idx_tasks_user_due")
+  @@index([userId, createdAt(sort: Desc)], map: "idx_tasks_user_created")
+  @@map("tasks")
+}
+
+model TaskSubtask {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  taskId      String   @map("task_id") @db.Uuid
+  title       String
+  isCompleted Boolean  @default(false) @map("is_completed")
+  orderIndex  Int      @default(0) @map("order_index")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, orderIndex], map: "idx_subtasks_task_order")
+  @@map("task_subtasks")
+}
+
+// ---------------------------------------------------------------------
+// 5.1.11 habits & habit_logs
+// ---------------------------------------------------------------------
+
+enum HabitFrequency {
+  DAILY
+  WEEKLY
+  CUSTOM
+}
+
+enum HabitStatus {
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+model Habit {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String         @map("user_id") @db.Uuid
+  title         String
+  description   String?        @db.Text
+  frequency     HabitFrequency @default(DAILY)
+  targetPerWeek Int?           @map("target_per_week")
+  color         String?        @db.VarChar(7)
+  icon          String?        @db.VarChar(40)
+  reminderAt    String?        @map("reminder_at") @db.VarChar(5) // "HH:MM" local time
+  status        HabitStatus    @default(ACTIVE)
+
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(6)
+
+  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  logs HabitLog[]
+
+  @@index([userId, status], map: "idx_habits_user_status")
+  @@index([userId, createdAt(sort: Desc)], map: "idx_habits_user_created")
+  @@map("habits")
+}
+
+model HabitLog {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  habitId    String   @map("habit_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  occurredOn DateTime @map("occurred_on") @db.Date
+  count      Int      @default(1)
+  note       String?  @db.VarChar(500)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  habit Habit @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@unique([habitId, occurredOn], map: "uq_habit_log_habit_date")
+  @@index([habitId, occurredOn(sort: Desc)], map: "idx_habit_logs_habit_date")
+  @@index([userId, occurredOn(sort: Desc)], map: "idx_habit_logs_user_date")
+  @@map("habit_logs")
+}
+
+
+// ---------------------------------------------------------------------
+// 5.1.12 finance: accounts, categories, transactions, budgets
+// ---------------------------------------------------------------------
+
+enum AccountType {
+  CASH
+  CHECKING
+  SAVINGS
+  CREDIT
+  INVESTMENT
+  OTHER
+}
+
+enum TransactionType {
+  EXPENSE
+  INCOME
+  TRANSFER
+}
+
+enum BudgetPeriod {
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+model FinanceAccount {
+  id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String      @map("user_id") @db.Uuid
+  name      String      @db.VarChar(120)
+  type      AccountType @default(CASH)
+  currency  String      @default("USD") @db.VarChar(3)
+  // Stored as decimal to avoid float drift. 12 digits, 2 decimals. The
+  // API serialises to/from a string in the mapper for transport safety.
+  openingBalance Decimal @default(0.00) @map("opening_balance") @db.Decimal(14, 2)
+
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions FinanceTransaction[]
+
+  @@index([userId, archivedAt], map: "idx_finance_accounts_user")
+  @@map("finance_accounts")
+}
+
+model FinanceCategory {
+  id            String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String  @map("user_id") @db.Uuid
+  parentId      String? @map("parent_id") @db.Uuid
+  name          String  @db.VarChar(80)
+  icon          String? @db.VarChar(40)
+  color         String? @db.VarChar(7)
+  monthlyBudget Decimal? @map("monthly_budget") @db.Decimal(14, 2)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent       FinanceCategory?     @relation("CategoryParent", fields: [parentId], references: [id], onDelete: SetNull)
+  children     FinanceCategory[]    @relation("CategoryParent")
+  transactions FinanceTransaction[]
+  budgets      FinanceBudget[]
+
+  @@index([userId, name], map: "idx_finance_categories_user")
+  @@map("finance_categories")
+}
+
+model FinanceTransaction {
+  id        String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String          @map("user_id") @db.Uuid
+  accountId String          @map("account_id") @db.Uuid
+  categoryId String?        @map("category_id") @db.Uuid
+  type      TransactionType @default(EXPENSE)
+  // Stored as Decimal; the API serialises to/from a string in the mapper.
+  amount    Decimal         @db.Decimal(14, 2)
+  currency  String          @db.VarChar(3)
+  occurredOn DateTime       @map("occurred_on") @db.Date
+  payee     String?         @db.VarChar(200)
+  notes     String?         @db.Text
+
+  // When type = TRANSFER, both legs share this id so they can be linked.
+  transferGroupId String? @map("transfer_group_id") @db.Uuid
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account  FinanceAccount  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  category FinanceCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, occurredOn(sort: Desc)], map: "idx_finance_tx_user_date")
+  @@index([accountId, occurredOn(sort: Desc)], map: "idx_finance_tx_account_date")
+  @@index([categoryId, occurredOn(sort: Desc)], map: "idx_finance_tx_category_date")
+  @@index([userId, type, occurredOn(sort: Desc)], map: "idx_finance_tx_user_type")
+  @@map("finance_transactions")
+}
+
+model FinanceBudget {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String        @map("user_id") @db.Uuid
+  categoryId String?      @map("category_id") @db.Uuid
+  // Stored as Decimal; the API serialises to/from a string in the mapper.
+  amount    Decimal       @db.Decimal(14, 2)
+  period    BudgetPeriod  @default(MONTHLY)
+  startsOn  DateTime      @map("starts_on") @db.Date
+  endsOn    DateTime?     @map("ends_on") @db.Date
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category FinanceCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, period, startsOn(sort: Desc)], map: "idx_finance_budgets_user_period")
+  @@map("finance_budgets")
 }

@@ -75,8 +75,8 @@ const isAccessTokenPayload = (decoded: JwtPayload | string): decoded is AccessTo
     typeof d.sub === 'string' &&
     typeof d.email === 'string' &&
     typeof d.role === 'string' &&
-    ['user', 'admin', 'superadmin'].includes(d.role) &&
+    ['user', 'admin', 'superadmin', 'USER', 'ADMIN', 'SUPERADMIN'].includes(d.role) &&
     typeof d.status === 'string' &&
-    ['active', 'suspended', 'deleted'].includes(d.status)
+    ['active', 'suspended', 'deleted', 'ACTIVE', 'SUSPENDED', 'DELETED'].includes(d.status)
   );
 };

@@ -1,0 +1,9 @@
+export { ProfileSection } from './ProfileSection';
+export { ThemeSection } from './ThemeSection';
+export { LanguageSection } from './LanguageSection';
+export { TimezoneSection } from './TimezoneSection';
+export { PasswordSection } from './PasswordSection';
+export { NotificationsSection } from './NotificationsSection';
+export { PrivacySection } from './PrivacySection';
+export { ConnectedAccountsSection } from './ConnectedAccountsSection';
+export { DeleteAccountSection } from './DeleteAccountSection';

@@ -528,29 +528,19 @@ export const createAuthRepository = (db: PrismaClient = prisma): AuthRepository 
 
     // ---- audit ----
     async logAuditEvent(input): Promise<void> {
-      // The audit_logs table is defined in DATABASE.md but lives outside the
-      // auth module's strict schema. We use raw SQL if the model isn't generated
-      // yet, otherwise the typed model. Falling back gracefully keeps the auth
-      // importable before the full Prisma schema is generated.
-      try {
-        // Prisma's typed model — try first.
-        await (db as unknown as {
-          auditLog: {
-            create: (args: { data: Record<string, unknown> }) => Promise<unknown>;
-          };
-        }).auditLog.create({
-          data: {
-            userId: input.userId,
-            event: input.event,
-            ip: input.ip,
-            userAgent: input.userAgent,
-            metadata: input.metadata as Record<string, unknown> | undefined,
-          },
-        });
-      } catch {
-        // Model not generated yet — silently no-op. Audit logs will become
-        // available once the full Prisma schema is in place.
-      }
+      if (!input.userId) return;
+
+      await db.activityLog.create({
+        data: {
+          userId: input.userId,
+          actorUserId: input.userId,
+          action: input.event,
+          entityType: 'auth',
+          ip: input.ip ?? undefined,
+          userAgent: input.userAgent ?? undefined,
+          metadata: (input.metadata ?? {}) as object,
+        },
+      });
     },
   };
 };

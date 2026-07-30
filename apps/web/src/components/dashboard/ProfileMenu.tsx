@@ -1,10 +1,32 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTheme } from '@/hooks/useTheme';
+import { useLogout } from '@/modules/auth/useAuth';
 import { cna } from '@/lib/cna';
 import { Popover } from './Popover';
 
 export function ProfileMenu() {
   const { theme, toggle } = useTheme();
+  const logout = useLogout();
+  const navigate = useNavigate();
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+
+  const handleSignOut = () => {
+    setSignOutError(null);
+    logout.mutate(undefined, {
+      onSuccess: () => {
+        navigate('/login', { replace: true });
+      },
+      onError: (err) => {
+        // Even if the server call failed, the local tokens were cleared
+        // by `logout()`. Send the user to /login so the dashboard is
+        // not stuck in a half-authenticated state.
+        // eslint-disable-next-line no-console
+        console.warn('[logout] server revoke failed', err);
+        navigate('/login', { replace: true });
+      },
+    });
+  };
 
   return (
     <Popover
@@ -92,7 +114,6 @@ export function ProfileMenu() {
           { to: '/dashboard/profile', label: 'Profile', icon: <UserIcon /> },
           { to: '/dashboard/settings', label: 'Workspace settings', icon: <GearIcon /> },
           { to: '/dashboard/billing', label: 'Billing & plans', icon: <CardIcon /> },
-          { to: '/dashboard/keyboard', label: 'Keyboard shortcuts', icon: <KbdIcon /> },
         ].map((item) => (
           <Link
             key={item.to}
@@ -108,11 +129,23 @@ export function ProfileMenu() {
       <div className="border-t border-border/60 py-1.5 dark:border-slate-800">
         <button
           type="button"
-          className="flex w-full items-center gap-2.5 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
+          onClick={handleSignOut}
+          disabled={logout.isPending}
+          className="flex w-full items-center gap-2.5 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60 dark:text-rose-400 dark:hover:bg-rose-500/10"
         >
-          <LogoutIcon /> Sign out
+          <LogoutIcon />
+          {logout.isPending ? 'Signing out…' : 'Sign out'}
         </button>
       </div>
+
+      {signOutError ? (
+        <p
+          role="alert"
+          className="border-t border-border/60 px-4 py-2 text-xs text-rose-600 dark:border-slate-800 dark:text-rose-400"
+        >
+          {signOutError}
+        </p>
+      ) : null}
     </Popover>
   );
 }
@@ -181,23 +214,6 @@ function CardIcon() {
     >
       <rect x="2" y="5" width="20" height="14" rx="2" />
       <path d="M2 10h20" />
-    </svg>
-  );
-}
-function KbdIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-4 w-4"
-    >
-      <rect x="2" y="6" width="20" height="12" rx="2" />
-      <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h12" />
     </svg>
   );
 }

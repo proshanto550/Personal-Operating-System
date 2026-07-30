@@ -3,18 +3,26 @@ import { z } from 'zod';
 /**
  * Zod schemas for auth request/response bodies.
  *
- * Validation rules are conservative: password length 12+ matches our bcrypt
- * threat model (cost 12 ≈ 250ms per hash, 12 chars ≈ 70 bits entropy).
+ * Password rule: 8+ chars with at least one uppercase, one lowercase, one
+ * digit, and one symbol. Same rule on the client (authApi.signupSchema).
  * Email is normalized to lowercase before save in the service.
  */
 
 const passwordSchema = z
   .string()
-  .min(12, 'Password must be at least 12 characters')
+  .min(8, 'Password must be at least 8 characters')
   .max(128, 'Password must be at most 128 characters')
-  .refine((v) => /[a-z]/.test(v) && /[A-Z]/.test(v) && /\d/.test(v), {
-    message: 'Password must contain upper, lower, and a digit',
-  });
+  .refine(
+    (v) =>
+      /[a-z]/.test(v) &&
+      /[A-Z]/.test(v) &&
+      /\d/.test(v) &&
+      /[^A-Za-z0-9]/.test(v),
+    {
+      message:
+        'Password must include uppercase, lowercase, a number, and a symbol',
+    },
+  );
 
 export const RegisterSchema = z.object({
   email: z.string().email().max(254).toLowerCase(),

@@ -7,6 +7,7 @@ interface EmptyStateProps {
   icon?: ReactNode;
   action?: ReactNode;
   className?: string;
+  tone?: string;
 }
 
 /**

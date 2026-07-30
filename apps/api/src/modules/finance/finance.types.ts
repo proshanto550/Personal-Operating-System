@@ -11,7 +11,7 @@ export interface FinanceAccount {
   name: string;
   type: AccountType;
   currency: string; // ISO 4217
-  openingBalance: string; // stored as decimal string
+  openingBalance: string; // decimal string, "0.00"
   archivedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -52,4 +52,35 @@ export interface FinanceBudget {
   startsOn: string;
   endsOn: string | null;
   createdAt: string;
+}
+
+export interface FinanceMonthlySummary {
+  month: string; // YYYY-MM
+  income: string;
+  expense: string;
+  net: string;
+  count: number;
+}
+
+export interface FinanceCategoryBreakdown {
+  categoryId: string | null;
+  categoryName: string;
+  color: string | null;
+  amount: string;
+  count: number;
+}
+
+export interface FinanceReportTotals {
+  income: string;
+  expense: string;
+  net: string;
+  savingsRate: number; // percent, 0..100
+  transactionCount: number;
+}
+
+export interface FinanceMonthlyReport {
+  from: string;
+  to: string;
+  totals: FinanceReportTotals;
+  months: FinanceMonthlySummary[];
 }

@@ -10,6 +10,8 @@ import {
   LoginPage,
   NotFoundPage,
   SignupPage,
+  ForgotPasswordPage,
+  ResetPasswordPage,
   DashboardOverviewPage,
   DashboardGoalsPage,
   DashboardHabitsPage,
@@ -54,6 +56,8 @@ export function App() {
               <Route index element={<HomePage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/signup" element={<SignupPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
 

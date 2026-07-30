@@ -21,10 +21,19 @@ import { ApiError, type ApiProblem } from './errors';
  * cycle with the auth module.
  */
 
+const TOKEN_STORAGE_KEY = 'pos:access_token';
+
 let authToken: string | null = null;
+
+if (typeof window !== 'undefined') {
+  authToken = window.localStorage.getItem(TOKEN_STORAGE_KEY);
+}
 
 export function setAuthToken(token: string | null): void {
   authToken = token;
+  if (typeof window === 'undefined') return;
+  if (token) window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+  else window.localStorage.removeItem(TOKEN_STORAGE_KEY);
 }
 
 export function getAuthToken(): string | null {
@@ -50,12 +59,52 @@ http.interceptors.request.use((config) => {
 
 http.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<ApiProblem>) => {
-    if (error.response?.data && typeof error.response.data === 'object') {
+  (error: AxiosError<ApiProblem | { error?: ApiProblem }>) => {
+    const status = error.response?.status;
+    const body = error.response?.data;
+
+    // Global 401 handler: token is missing, invalid, expired, or the user
+    // no longer exists. Clear the in-memory + localStorage token and bounce
+    // the user to /login so they can re-authenticate instead of staring
+    // at a broken dashboard. We skip this if the failing call was the
+    // login endpoint itself — that path is expected to return 401 and
+    // the caller wants to see the error.
+    if (status === 401 && typeof window !== 'undefined') {
+      const url = error.config?.url ?? '';
+      const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/register');
+      if (!isAuthEndpoint) {
+        authToken = null;
+        try {
+          window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+        } catch {
+          // localStorage may be unavailable (private mode, quota); ignore.
+        }
+        // Defer to next tick so the rejected promise still propagates to
+        // callers' .catch handlers before the page navigates.
+        if (!window.location.pathname.startsWith('/login')) {
+          const next = encodeURIComponent(window.location.pathname + window.location.search);
+          window.setTimeout(() => {
+            window.location.href = `/login?next=${next}`;
+          }, 0);
+        }
+      }
+    }
+
+    // Backend wraps both successes and failures in { data, meta, error }.
+    // Pull the inner `error` (RFC 7807 problem details) if present.
+    if (body && typeof body === 'object' && 'error' in body && (body as { error?: unknown }).error) {
+      const inner = (body as { error: ApiProblem }).error;
       const problem: ApiProblem = {
-        ...error.response.data,
-        status: error.response.status,
+        ...inner,
+        status: status ?? 0,
       };
+      return Promise.reject(new ApiError(problem));
+    }
+
+    // Legacy / raw RFC 7807 — already shaped correctly.
+    if (body && typeof body === 'object' && 'status' in (body as object)) {
+      const problem = body as ApiProblem;
+      problem.status = status ?? 0;
       return Promise.reject(new ApiError(problem));
     }
 
@@ -74,37 +123,46 @@ http.interceptors.response.use(
   },
 );
 
+/**
+ * Convenience wrappers that strip the backend's `{ data, meta, error }`
+ * envelope so feature code can `await apiPost(...)` and get the inner payload.
+ */
+async function unwrap<T>(p: Promise<{ data: T | { data?: T } }>): Promise<T> {
+  const r = await p;
+  const body = r.data as T | { data?: T };
+  if (body && typeof body === 'object' && 'data' in (body as object) && (body as { data?: T }).data !== undefined) {
+    return (body as { data: T }).data;
+  }
+  return body as T;
+}
+
 /** Convenience wrapper so feature layers rarely touch axios directly. */
-export async function apiGet<T>(
+export function apiGet<T>(
   url: string,
   config?: AxiosRequestConfig,
 ): Promise<T> {
-  const r = await http.get<T>(url, config);
-  return r.data;
+  return unwrap<T>(http.get(url, config));
 }
 
-export async function apiPost<T, B = unknown>(
+export function apiPost<T, B = unknown>(
   url: string,
   body?: B,
   config?: AxiosRequestConfig,
 ): Promise<T> {
-  const r = await http.post<T>(url, body, config);
-  return r.data;
+  return unwrap<T>(http.post(url, body, config));
 }
 
-export async function apiPatch<T, B = unknown>(
+export function apiPatch<T, B = unknown>(
   url: string,
   body?: B,
   config?: AxiosRequestConfig,
 ): Promise<T> {
-  const r = await http.patch<T>(url, body, config);
-  return r.data;
+  return unwrap<T>(http.patch(url, body, config));
 }
 
-export async function apiDelete<T>(
+export function apiDelete<T>(
   url: string,
   config?: AxiosRequestConfig,
 ): Promise<T> {
-  const r = await http.delete<T>(url, config);
-  return r.data;
+  return unwrap<T>(http.delete(url, config));
 }

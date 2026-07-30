@@ -3,6 +3,7 @@ import { API_PREFIX, API_VERSION } from '@/config/constants';
 import { validate } from '@/shared/middleware';
 import { authenticate } from '@/shared/middleware/authenticate';
 import {
+  AnalyticsQuerySchema,
   CreateHabitSchema,
   HabitIdParamSchema,
   ListHabitsQuerySchema,
@@ -19,18 +20,23 @@ export const buildHabitsRouter = (): Router => {
 
   const repo = createHabitsRepository();
   const service = createHabitsService(repo);
-  const controller = createHabitsController(service);
+  const ctrl = createHabitsController(service);
 
-  router.get('/', validate(ListHabitsQuerySchema, 'query'), controller.list);
-  router.post('/', validate(CreateHabitSchema), controller.create);
-  router.get('/:id', validate(HabitIdParamSchema, 'params'), controller.get);
-  router.patch('/:id', validate(HabitIdParamSchema, 'params'), validate(UpdateHabitSchema), controller.update);
-  router.delete('/:id', validate(HabitIdParamSchema, 'params'), controller.remove);
+  // Habits CRUD
+  router.get('/', validate(ListHabitsQuerySchema, 'query'), ctrl.list);
+  router.post('/', validate(CreateHabitSchema), ctrl.create);
+  router.get('/:id', validate(HabitIdParamSchema, 'params'), ctrl.get);
+  router.patch('/:id', validate(HabitIdParamSchema, 'params'), validate(UpdateHabitSchema), ctrl.update);
+  router.delete('/:id', validate(HabitIdParamSchema, 'params'), ctrl.remove);
 
-  router.post('/:id/logs', validate(HabitIdParamSchema, 'params'), validate(LogHabitSchema), controller.log);
-  router.delete('/:id/logs/:date', controller.unlog);
-  router.get('/:id/logs', controller.listLogs);
-  router.get('/:id/streak', validate(HabitIdParamSchema, 'params'), controller.streak);
+  // Logs
+  router.post('/:id/logs', validate(HabitIdParamSchema, 'params'), validate(LogHabitSchema), ctrl.log);
+  router.delete('/:id/logs/:date', validate(HabitIdParamSchema, 'params'), ctrl.unlog);
+  router.get('/:id/logs', validate(HabitIdParamSchema, 'params'), ctrl.listLogs);
+
+  // Streak & Analytics
+  router.get('/:id/streak', validate(HabitIdParamSchema, 'params'), ctrl.streak);
+  router.get('/:id/analytics', validate(HabitIdParamSchema, 'params'), validate(AnalyticsQuerySchema, 'query'), ctrl.analytics);
 
   return router;
 };

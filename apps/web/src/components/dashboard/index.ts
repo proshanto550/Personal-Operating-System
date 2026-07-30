@@ -5,3 +5,4 @@ export { TopNavbar } from './TopNavbar';
 export { NotificationPanel } from './NotificationPanel';
 export { ProfileMenu } from './ProfileMenu';
 export { Popover } from './Popover';
+export * from './widgets';

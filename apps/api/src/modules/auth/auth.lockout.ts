@@ -23,26 +23,38 @@ const keyFail = (id: string): string => `auth:login:fail:${id}`;
 const keyLocked = (id: string): string => `auth:login:locked:${id}`;
 
 export const isLocked = async (identity: string): Promise<boolean> => {
-  const redis = getRedisClient();
-  const result = await redis.get(keyLocked(identity));
-  return result === '1';
+  try {
+    const redis = getRedisClient();
+    const result = await redis.get(keyLocked(identity));
+    return result === '1';
+  } catch {
+    return false;
+  }
 };
 
 export const recordFailedAttempt = async (identity: string): Promise<{ count: number; locked: boolean }> => {
-  const redis = getRedisClient();
-  const count = await redis.incr(keyFail(identity));
-  if (count === 1) {
-    // First failure in this window — set TTL on the counter.
-    await redis.expire(keyFail(identity), env.AUTH_LOCKOUT_SECONDS);
+  try {
+    const redis = getRedisClient();
+    const count = await redis.incr(keyFail(identity));
+    if (count === 1) {
+      // First failure in this window — set TTL on the counter.
+      await redis.expire(keyFail(identity), env.AUTH_LOCKOUT_SECONDS);
+    }
+    if (count >= env.AUTH_MAX_FAILED_LOGINS) {
+      await redis.set(keyLocked(identity), '1', 'EX', env.AUTH_LOCKOUT_SECONDS);
+      return { count, locked: true };
+    }
+    return { count, locked: false };
+  } catch {
+    return { count: 0, locked: false };
   }
-  if (count >= env.AUTH_MAX_FAILED_LOGINS) {
-    await redis.set(keyLocked(identity), '1', 'EX', env.AUTH_LOCKOUT_SECONDS);
-    return { count, locked: true };
-  }
-  return { count, locked: false };
 };
 
 export const resetFailedAttempts = async (identity: string): Promise<void> => {
-  const redis = getRedisClient();
-  await redis.del(keyFail(identity), keyLocked(identity));
+  try {
+    const redis = getRedisClient();
+    await redis.del(keyFail(identity), keyLocked(identity));
+  } catch {
+    // Graceful fallback when Redis is unreachable
+  }
 };

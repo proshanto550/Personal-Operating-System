@@ -1,6 +1,8 @@
 export { HomePage } from './HomePage';
 export { LoginPage } from './LoginPage';
 export { SignupPage } from './SignupPage';
+export { ForgotPasswordPage } from './ForgotPasswordPage';
+export { ResetPasswordPage } from './ResetPasswordPage';
 export { NotFoundPage } from './NotFoundPage';
 export { DashboardOverviewPage } from './DashboardOverviewPage';
 export { DashboardGoalsPage } from './DashboardGoalsPage';

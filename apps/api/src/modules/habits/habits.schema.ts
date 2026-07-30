@@ -10,6 +10,7 @@ export const CreateHabitSchema = z.object({
   targetPerWeek: z.number().int().min(1).max(7).optional(),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   icon: z.string().max(40).optional(),
+  reminderAt: z.string().regex(/^\d{2}:\d{2}$/).optional(), // HH:MM
   status: HabitStatusSchema.default('active'),
 });
 export type CreateHabitDto = z.infer<typeof CreateHabitSchema>;
@@ -30,6 +31,11 @@ export type LogHabitDto = z.infer<typeof LogHabitSchema>;
 export const ListHabitsQuerySchema = z.object({
   status: HabitStatusSchema.optional(),
   cursor: z.string().optional(),
-  limit: z.coerce.number().int().positive().max(100).default(20),
+  limit: z.coerce.number().int().positive().max(100).default(50),
 });
 export type ListHabitsQuery = z.infer<typeof ListHabitsQuerySchema>;
+
+export const AnalyticsQuerySchema = z.object({
+  weeks: z.coerce.number().int().min(1).max(52).default(12),
+});
+export type AnalyticsQuery = z.infer<typeof AnalyticsQuerySchema>;
